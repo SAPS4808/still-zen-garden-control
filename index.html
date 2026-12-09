@@ -336,27 +336,65 @@ function deviceOrigin(address){
 }
 
 let tm,connectionRevision=0;
-async function send(ep,body,method='POST'){
- if(!S.dev.trim()){log('Demo mode · '+ep+' not sent (no address)');return}
- let device;
- try{device=deviceOrigin(S.dev)}
- catch(e){conn(false);log('Enter a device hostname or IP, with optional scheme and port.');return}
- const revision=++connectionRevision;
- const ac=new AbortController(),to=setTimeout(()=>ac.abort(),4000);
- try{
-  const r=await fetch(new URL(ep,device),{method,signal:ac.signal,headers:method==='POST'?{'Content-Type':'text/plain'}:{},body:method==='POST'?JSON.stringify(body||{}):undefined});
-  if(revision!==connectionRevision)return;
-  conn(r.ok);log((r.ok?'✓ ':'✗ HTTP '+r.status+' ')+ep);
-  if(r.ok && ep==='/api/status'){try{acceptTelemetry(await r.json())}catch(e){}}
-  return r.ok;
- }catch(e){
-  if(revision!==connectionRevision)return;
-  conn(false);
-  const hint=location.protocol==='https:'&&device.protocol==='http:'
-   ? 'Check local-network permission, the device address, and ESP32 CORS. See the HTTP options above.'
-   : 'Check that the device is on your network and allows this page’s origin.';
-  log('✗ '+ep+' unreachable. '+hint);
- }finally{clearTimeout(to)}
+async function send(ep, body, method = 'POST') {
+  if (!S.dev.trim()) {
+    log('Demo mode - no device address');
+    return;
+  }
+
+  let device;
+  try {
+    device = deviceOrigin(S.dev);
+  } catch (e) {
+    conn(false);
+    log('Invalid device address');
+    return;
+  }
+
+  const revision = ++connectionRevision;
+  const ac = new AbortController();
+  const timeout = setTimeout(() => ac.abort(), 4000);
+
+  try {
+    const response = await fetch(new URL(ep, device), {
+      method,
+      signal: ac.signal,
+      headers: method === 'POST' ? {'Content-Type': 'text/plain'} : {},
+      body: method === 'POST' ? JSON.stringify(body || {}) : undefined
+    });
+    if (revision !== connectionRevision) return;
+
+    // An accessible HTTP response means the device is reachable.
+    conn(true);
+    let data = null;
+    try {
+      data = await response.json();
+    } catch (e) {}
+    if (revision !== connectionRevision) return;
+
+    if (response.ok) {
+      log('✓ ' + ep + ' - HTTP ' + response.status);
+    } else {
+      log('Command rejected: ' + ep + ' - HTTP ' + response.status +
+        (data?.error ? ' - ' + data.error : ''));
+    }
+
+    if (response.ok && ep === '/api/status' && data) {
+      try {
+        acceptTelemetry(data);
+      } catch (e) {
+        log('Telemetry error: ' + e.message);
+      }
+    }
+    return response.ok;
+  } catch (e) {
+    if (revision !== connectionRevision) return;
+    conn(false);
+    log('Network error: ' + ep + ' - ' + e.name + ': ' + e.message);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 function sync(ledOnly){
  clearTimeout(tm);
