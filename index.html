@@ -32,7 +32,7 @@ nav a:hover{color:var(--tx)}
 .cue{position:absolute;bottom:26px;left:50%;translate:-50% 0;color:var(--mut);font-size:12px;letter-spacing:.2em;text-transform:uppercase;animation:cue 2.4s ease-in-out infinite}
 @keyframes cue{50%{transform:translateY(8px);opacity:.5}}
 .tbl{position:relative;width:min(80vw,520px);aspect-ratio:1;margin:0 auto}
-.tbl .ring{position:absolute;inset:-12px;border-radius:50%;filter:blur(14px);opacity:.8}
+.tbl .ring{position:absolute;inset:9px;z-index:1;border-radius:50%;pointer-events:none;mask-image:radial-gradient(circle closest-side,transparent 93%,#000 99%,transparent 100%)}
 .tbl .bez{position:absolute;inset:0;border-radius:50%;background:#1d1914;padding:9px;box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 1px #3a342b}
 .tbl canvas{width:100%;height:100%;border-radius:50%;display:block;box-shadow:inset 0 6px 30px rgba(0,0,0,.45)}
 section{padding:120px 5vw;max-width:1240px;margin:0 auto}
@@ -144,16 +144,9 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
  <p class="lead">Your garden, in motion. Orbit the actual assembly, explore a pattern, or listen to the room.</p>
  <div class="garden-layout">
   <div><div id="garden3d" aria-label="Interactive 3D garden" tabindex="0"><p id="modelStatus" role="status">Loading your garden…</p></div>
-   <div class="btns"><button class="btn" id="resetView">Reset view</button><label class="btn"><input type="checkbox" id="showSand" checked> Sand surface</label></div>
-   <p class="hint">Drag to orbit · scroll or pinch to zoom · arrow keys to rotate</p>
+   <div class="btns"><button class="btn" id="resetView">Reset view</button></div>
   </div>
-  <div class="ctl"><div class="eyebrow">Motion</div><h2>Your actual garden.</h2>
-   <p id="motionStatus" role="status">Preview · connect your garden for live position.</p>
-   <p class="hint" id="positionReadout">Position —</p>
-   <div class="btns"><button class="btn p" id="openStudio">Open studio</button><button class="btn" id="gardenSend">Send pattern</button></div>
-   <label class="tog"><span>Read live position</span><input type="checkbox" id="telemetry" checked><i class="sw"></i></label>
-   <p class="hint">Live position uses /api/status coordinates in millimeters. Without coordinates, the ball remains a labeled preview.</p>
-  </div>
+  <div class="ctl" id="quickPatterns" role="group" aria-label="Quick patterns"></div>
  </div>
 </section>
 <section id="patterns">
@@ -179,12 +172,9 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
         <div class="row"><label for="detail">Detail <output></output></label><input type="range" id="detail" data-k="detail" min="1" max="10"></div>
         <div class="row"><label for="rot">Rotation <output></output></label><input type="range" id="rot" data-k="rot" min="0" max="360"></div>
         <label class="tog"><span>Repeat pattern</span><input type="checkbox" data-k="loop"><i class="sw"></i></label>
-        <label class="tog"><span>Smooth the sand between drawings</span><input type="checkbox" data-k="smooth"><i class="sw"></i></label>
         <div class="btns">
           <button class="btn p" id="bSend">Send to garden</button>
           <button class="btn" id="bPause">Pause</button>
-          <button class="btn" id="bSmooth">Smooth sand</button>
-          <button class="btn" id="bHome">Home</button>
         </div>
       </div>
     </div>
@@ -196,10 +186,9 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
     <div>
       <div class="eyebrow rv">03 · Light</div>
       <h2 class="rv">Set the mood.</h2>
-      <p class="lead rv">The ring glow in every preview follows your choice.</p>
       <div class="ctl rv">
         <div class="lab">Mode</div>
-        <div class="seg" id="ledMode"><button data-v="solid">Solid</button><button data-v="breathe">Breathe</button><button data-v="rainbow">Rainbow</button><button data-v="follow">Follow ball</button></div>
+        <div class="seg" id="ledMode"><button data-v="solid">Solid</button><button data-v="breathe">Breathe</button><button data-v="rainbow">Rainbow</button></div>
         <div class="lab">Colour</div>
         <div class="cols" id="cols"></div>
         <div class="row" style="margin:0"><label for="bright">Brightness <output></output></label><input type="range" id="bright" data-k="bright" min="5" max="100"></div>
@@ -225,11 +214,7 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
         <div id="log" role="status"></div>
       </div>
     </div>
-    <div class="rv" style="--d:.1s">
-      <div class="lab"><span>Request body · POST /api/draw</span></div>
-      <pre id="pay"></pre>
-      <p style="font-size:13px;color:var(--mut);margin-top:14px">Also: <code>/api/pause</code> · <code>/api/smooth</code> · <code>/api/home</code> · <code>/api/led</code> · GET <code>/api/status</code>. Send <code>Access-Control-Allow-Origin: *</code> from the ESP32.</p>
-    </div>
+    
   </div>
 </section>
 </main>
@@ -249,8 +234,11 @@ square:{n:'Square spiral',d:'Quiet geometry',g:k=>{const T=k+3,D=[[1,0],[0,-1],[
 rose:{n:'Rose',d:'Petals from the centre',g:k=>{const m=Math.round(k/2)+1;return t=>{const a=Math.PI*t*(m%2?1:2),r=.95*Math.cos(m*a);return[r*Math.cos(a),r*Math.sin(a)]}}},
 ripple:{n:'Ripple',d:'A spiral that breathes',g:k=>t=>{const a=TAU*t*3,r=.25+.7*t+.07*Math.sin(a*(k+2));return[r*Math.cos(a),r*Math.sin(a)]}}
 };
-const S={pat:'spiro',speed:90,size:90,detail:5,rot:0,loop:true,smooth:true,led:'breathe',color:'#e9b86b',bright:80,dev:'',auto:false,raw:false};
+const S={pat:'spiro',speed:90,size:90,detail:5,rot:0,loop:true,smooth:false,led:'breathe',color:'#e9b86b',bright:80,dev:'',auto:false,raw:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('still')||'{}'))}catch(e){}
+
+S.smooth=false;
+if(S.led==='follow')S.led='breathe';
 
 function build(pat,k,rot,size){const g=PAT[pat].g(k),N=2400,c=Math.cos(rot*Math.PI/180),s=Math.sin(rot*Math.PI/180),z=size/100,D=[];
  for(let i=0;i<=N;i++){const[x,y]=g(i/N);D.push([(x*c-y*s)*z,(x*s+y*c)*z])}
@@ -278,12 +266,11 @@ class Tbl{
   const c=this.cv.getContext('2d'),W=this.W;c.clearRect(0,0,W,W);c.drawImage(this.bg,0,0);c.globalAlpha=this.fade;c.drawImage(this.g,0,0);c.globalAlpha=1;
   const[bx,by]=this.xy(Math.min(this.i,n)),gr=c.createRadialGradient(bx-W*.006,by-W*.006,1,bx,by,W*.02);gr.addColorStop(0,'#fff');gr.addColorStop(.4,'#9ea3a8');gr.addColorStop(1,'#3b3f44');
   c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=W*.012;c.fillStyle=gr;c.beginPath();c.arc(bx,by,W*.019,0,TAU);c.fill();c.shadowBlur=0;
-  led(this.ring,t,Math.atan2(this.P[Math.min(this.i,n)][0],-this.P[Math.min(this.i,n)][1])*180/Math.PI)}}
+  led(this.ring,t)}}
 
-function led(el,t,ang){const b=S.bright/100;let bg=S.color,op=b;
+function led(el,t){const b=S.bright/100;let bg=S.color,op=b;
  if(S.led==='breathe')op=b*(.35+.65*Math.sin(t*1.6)**2);
  else if(S.led==='rainbow')bg=`conic-gradient(from ${t*45}deg,#ff6b6b,#ffd96b,#6bff9a,#6bc9ff,#c26bff,#ff6b6b)`;
- else if(S.led==='follow')bg=`conic-gradient(from ${ang-40}deg,transparent 0deg,${S.color} 40deg,transparent 80deg,transparent 360deg)`;
  el.style.background=bg;el.style.opacity=op}
 
 const hero=null;
@@ -307,14 +294,13 @@ $$('#ledMode button').forEach(b=>b.onclick=()=>{S.led=b.dataset.v;refresh(true)}
 let cur;
 function refresh(ledOnly,autoSend=true){
  document.documentElement.style.setProperty('--acc',S.color);
- $$('.card').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===S.pat));
+ $('.card, #quickPatterns [data-p]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===S.pat));
  $$('#ledMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.led));
  $$('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));
  $$('input[type=range][data-k]').forEach(r=>{r.value=S[r.dataset.k];r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');const u={speed:' mm/s',size:'%',rot:'°',bright:'%'}[r.dataset.k]||'';r.closest('.row').querySelector('output').textContent=r.value+u});
  $$('input[type=checkbox][data-k]').forEach(c=>c.checked=!!S[c.dataset.k]);
  if(!ledOnly){cur=build(S.pat,S.detail,S.rot,S.size);stud.set(cur.P,cur.mm,S.speed);
   $('#stLen').textContent=(cur.mm/1000).toFixed(1)+' m';const s=cur.mm/S.speed;$('#stTime').textContent=s>=90?Math.round(s/60)+' min':Math.round(s)+' s';$('#stName').textContent=PAT[S.pat].n}
- $('#pay').textContent=JSON.stringify(payload(true),null,2);
  try{localStorage.setItem('still',JSON.stringify(S))}catch(e){}
  if(autoSend&&S.auto)sync(ledOnly)}
 function payload(preview){const o={cmd:'draw',pattern:S.pat,speed_mm_s:S.speed,size_pct:S.size,detail:S.detail,rotation_deg:S.rot,loop:S.loop,smooth_after:S.smooth,led:{mode:S.led,color:S.color,brightness:S.bright}};
@@ -408,8 +394,6 @@ $('#dev').value=S.dev;$('#dev').oninput=e=>{
  try{localStorage.setItem('still',JSON.stringify(S))}catch(x){}
 };
 $('#bSend').onclick=()=>send('/api/draw',payload());
-$('#bSmooth').onclick=()=>{send('/api/smooth');stud.ph='fade';stud.tm=0};
-$('#bHome').onclick=()=>send('/api/home');
 $('#bPause').onclick=e=>{stud.paused=!stud.paused;e.target.textContent=stud.paused?'Resume':'Pause';send('/api/pause',{paused:stud.paused})};
 $('#bTest').onclick=()=>send('/api/status',null,'GET');
 
