@@ -76,8 +76,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .cols button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;outline:1px solid var(--line);outline-offset:2px;transition:transform .2s}
 .cols button:hover{transform:scale(1.12)}.cols button[aria-pressed=true]{border-color:var(--bg);outline:2px solid var(--tx)}
 .cols input{width:38px;height:38px;border:0;border-radius:50%;background:none;padding:0;cursor:pointer}
-.light{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
-@media(max-width:900px){.light{grid-template-columns:1fr}}
+.light{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:start}
+@media(max-width:900px){.light{grid-template-columns:1fr;gap:40px}}
 input[type=text]{width:100%;padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:var(--inp);color:var(--tx);font:15px var(--sans);margin-bottom:16px}
 input[type=text]:focus{outline:2px solid var(--acc);outline-offset:1px}
 pre{background:var(--inp);border:1px solid var(--line);border-radius:16px;padding:18px;font:12.5px/1.6 ui-monospace,Menlo,monospace;color:var(--tx);overflow:auto;max-height:340px}
@@ -186,6 +186,7 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
 
 <section id="light">
   <div class="light">
+    <div class="tbl rv" id="ledT" style="--d:.1s"><div class="ring"></div><div class="bez"><canvas></canvas></div></div>
     <div>
       <div class="eyebrow rv">03 · Light</div>
       <h2 class="rv">Set the mood.</h2>
@@ -198,7 +199,6 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
       </div>
       <div id="soundControls" class="ctl"></div>
     </div>
-    <div class="tbl rv" id="ledT" style="--d:.1s"><div class="ring"></div><div class="bez"><canvas></canvas></div></div>
   </div>
 </section>
 
@@ -277,13 +277,13 @@ function led(el,t){const b=S.bright/100;let bg=S.color,op=b;
  el.style.background=bg;el.style.opacity=op}
 
 const hero=null;
-const stud=new Tbl($('#studT'),{mult:4}),ledT=new Tbl($('#ledT'),{mult:1,onEnd:t=>t.reset()});
+const stud=new Tbl($('#studT'),{mult:4}),ledT=new Tbl($('#ledT'),{mult:4});
 const tabs=[stud,ledT];
-{const l=build('spiro',5,0,92);ledT.set(l.P,l.mm,260)}
 
 /* cards */
 const grid=$('#grid');
-Object.entries(PAT).forEach(([k,p],i)=>{const b=document.createElement('button');b.className='card rv';b.style.setProperty('--d',(i%4)*.08+'s');b.dataset.p=k;b.innerHTML=`<canvas width="320" height="320"></canvas><b>${p.n}</b><span>${p.d}</span>`;
+const patternsByName=Object.entries(PAT).sort(([,a],[,b])=>a.n.localeCompare(b.n,'en'));
+patternsByName.forEach(([k,p],i)=>{const b=document.createElement('button');b.className='card rv';b.style.setProperty('--d',(i%4)*.08+'s');b.dataset.p=k;b.innerHTML=`<canvas width="320" height="320"></canvas><b>${p.n}</b><span>${p.d}</span>`;
  const c=b.querySelector('canvas'),x=c.getContext('2d'),g=x.createRadialGradient(130,120,10,160,160,160);g.addColorStop(0,'#efe3c9');g.addColorStop(1,'#d3c19b');x.fillStyle=g;x.beginPath();x.arc(160,160,160,0,TAU);x.fill();
  const r=build(k,5,0,88);x.beginPath();r.P.forEach((q,j)=>j?x.lineTo(160+q[0]*148,160+q[1]*148):x.moveTo(160+q[0]*148,160+q[1]*148));x.lineJoin='round';x.strokeStyle='rgba(88,66,36,.7)';x.lineWidth=3.2;x.stroke();
  b.onclick=()=>{S.pat=k;refresh();showTab('studio')};grid.append(b)});
@@ -301,7 +301,7 @@ function refresh(ledOnly,autoSend=true){
  $$('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));
  $$('input[type=range][data-k]').forEach(r=>{r.value=S[r.dataset.k];r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');const u={speed:' mm/s',size:'%',rot:'°',bright:'%'}[r.dataset.k]||'';r.closest('.row').querySelector('output').textContent=r.value+u});
  $$('input[type=checkbox][data-k]').forEach(c=>c.checked=!!S[c.dataset.k]);
- if(!ledOnly){cur=build(S.pat,S.detail,S.rot,S.size);stud.set(cur.P,cur.mm,S.speed);
+ if(!ledOnly){cur=build(S.pat,S.detail,S.rot,S.size);stud.set(cur.P,cur.mm,S.speed);ledT.set(cur.P,cur.mm,S.speed);
   $('#stLen').textContent=(cur.mm/1000).toFixed(1)+' m';const s=cur.mm/S.speed;$('#stTime').textContent=s>=90?Math.round(s/60)+' min':Math.round(s)+' s';$('#stName').textContent=PAT[S.pat].n}
  try{localStorage.setItem('still',JSON.stringify(S))}catch(e){}
  if(autoSend&&S.auto)sync(ledOnly)}
@@ -395,7 +395,7 @@ $('#dev').value=S.dev;$('#dev').oninput=e=>{
  try{localStorage.setItem('still',JSON.stringify(S))}catch(x){}
 };
 $('#bSend').onclick=()=>send('/api/draw',payload());
-$('#bPause').onclick=e=>{stud.paused=!stud.paused;e.target.textContent=stud.paused?'Resume':'Pause';send('/api/pause',{paused:stud.paused})};
+$('#bPause').onclick=e=>{ledT.paused=stud.paused=!stud.paused;e.target.textContent=stud.paused?'Resume':'Pause';send('/api/pause',{paused:stud.paused})};
 $('#bTest').onclick=()=>send('/api/status',null,'GET');
 
 /* motion */
@@ -490,7 +490,7 @@ $('#vol').oninput=e=>{M.vol=+e.target.value;if(M.ctx&&M.on){
 $('#crk').onchange=e=>{M.crk=e.target.checked;if(M.cg)M.cg.gain.setTargetAtTime(M.crk?.35:0,M.ctx.currentTime,.1);mUI()};
 mUI();
 </script>
-<script src="upgrade.js?v=3"></script>
+<script src="upgrade.js?v=4"></script>
 <script type="module" src="garden3d.js?v=3"></script>
 </body>
 </html>

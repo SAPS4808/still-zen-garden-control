@@ -3,7 +3,7 @@ const navLinks=$$('nav a'),panels=$$('main > section');
 navLinks.forEach(a=>{a.id='tab-'+a.hash.slice(1);a.setAttribute('role','tab');a.setAttribute('aria-controls',a.hash.slice(1));a.onclick=e=>{e.preventDefault();showTab(a.hash.slice(1))};a.onkeydown=e=>{const i=navLinks.indexOf(a);let j;if(e.key==='ArrowRight')j=(i+1)%navLinks.length;if(e.key==='ArrowLeft')j=(i+navLinks.length-1)%navLinks.length;if(e.key==='Home')j=0;if(e.key==='End')j=navLinks.length-1;if(j!==undefined){e.preventDefault();showTab(navLinks[j].hash.slice(1));navLinks[j].focus()}}});
 function showTab(id,update=true){if(!panels.some(p=>p.id===id))id='garden';panels.forEach(p=>{p.hidden=p.id!==id;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','tab-'+p.id)});navLinks.forEach(a=>{const on=a.hash==='#'+id;a.setAttribute('aria-selected',on);a.tabIndex=on?0:-1});if(update)history.pushState(null,'','#'+id);scrollTo(0,0);requestAnimationFrame(()=>{tabs.filter(t=>!t.root.closest('[hidden]')).forEach(t=>t.size());window.dispatchEvent(new Event('garden-tab'))})}
 addEventListener('popstate',()=>showTab(location.hash.slice(1),false));showTab(location.hash.slice(1),false);
-for (const [key, pattern] of Object.entries(PAT)) {
+for (const [key, pattern] of patternsByName) {
  const button=document.createElement('button');
  button.className='btn';
  button.dataset.p=key;
@@ -12,7 +12,7 @@ for (const [key, pattern] of Object.entries(PAT)) {
  button.onclick=()=>{
   clearTimeout(tm);
   S.pat=key;
-  stud.paused=false;
+  ledT.paused=stud.paused=false;
   $('#bPause').textContent='Pause';
   refresh(false,false);
   if(S.dev.trim())$('#bSend').click();
