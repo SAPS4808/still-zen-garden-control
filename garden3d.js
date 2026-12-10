@@ -23,6 +23,6 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.1
  else if(!previousLive){previous=null;clearSand()}
  if(previous){ctx.beginPath();ctx.moveTo(512+previous[0]*512,512+previous[1]*512);ctx.lineTo(512+p[0]*512,512+p[1]*512);ctx.lineCap='round';ctx.lineWidth=4;ctx.strokeStyle='#a48b66';ctx.stroke();tex.needsUpdate=true}previous=[...p];previousLive=!!s.position;
  // Canvas texture's vertical axis flips on the XY-facing disk.
- ball.position.set(p[0]*145,-p[1]*145,151.2);ring.material.color.set(s.color);ring.material.opacity=s.brightness/100*(s.sound>0?.08+.92*s.sound:s.led==='breathe'?.35+.65*Math.sin(now*.0016)**2:1);if(s.led==='rainbow'&&s.sound===0)ring.material.color.setHSL(now*.00005%1,.7,.65);
+ ball.position.set(p[0]*145,-p[1]*145,151.2);ring.material.color.set(s.color);ring.material.opacity=s.brightness/100*(s.sound>0?.08+.92*s.sound:s.led==='breathe'?breatheLevel(now/1000):1);if(s.led==='rainbow'&&s.sound===0)ring.material.color.setHSL(now*.00005%1,.7,.65);
  controls.update();renderer.render(scene,camera)}requestAnimationFrame(frame);
 }catch(e){status.textContent='3D view unavailable. Pattern previews and garden controls are still available.';console.error('Garden 3D:',e)}

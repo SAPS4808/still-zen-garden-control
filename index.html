@@ -189,8 +189,13 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
     <div>
       <div class="eyebrow rv">02 · Studio</div>
       <h2 class="rv">Shape every detail.</h2>
-      <p class="lead rv">Pattern preview runs four times faster. The Garden tab uses live position when available.</p>
+      <p class="lead rv">Preview at garden speed or speed through the full pattern.</p>
       <div class="ctl rv">
+        <div class="lab" id="previewSpeedLabel">Preview speed</div>
+        <div class="seg" id="previewSpeed" role="group" aria-labelledby="previewSpeedLabel">
+          <button type="button" data-rate="1">Real time</button>
+          <button type="button" data-rate="4">4×</button>
+        </div>
         <div class="row"><label for="speed">Speed <output></output></label><input type="range" id="speed" data-k="speed" min="20" max="400" step="5"></div>
         <div class="row"><label for="size">Size <output></output></label><input type="range" id="size" data-k="size" min="30" max="100"></div>
         <div class="row"><label for="detail">Detail <output></output></label><input type="range" id="detail" data-k="detail" min="1" max="10"></div>
@@ -257,15 +262,23 @@ square:{n:'Square spiral',d:'Quiet geometry',g:k=>{const T=k+3,D=[[1,0],[0,-1],[
 rose:{n:'Rose',d:'Petals from the centre',g:k=>{const m=Math.round(k/2)+1;return t=>{const a=Math.PI*t*(m%2?1:2),r=.95*Math.cos(m*a);return[r*Math.cos(a),r*Math.sin(a)]}}},
 ripple:{n:'Ripple',d:'A spiral that breathes',g:k=>t=>{const a=TAU*t*3,r=.25+.7*t+.07*Math.sin(a*(k+2));return[r*Math.cos(a),r*Math.sin(a)]}}
 };
-const S={pat:'spiro',speed:90,size:90,detail:5,rot:0,loop:true,smooth:false,led:'breathe',color:'#e9b86b',bright:80,dev:'',auto:false,raw:false};
+const S={pat:'spiro',speed:90,size:90,detail:5,rot:0,loop:true,previewRate:4,smooth:false,led:'breathe',color:'#e9b86b',bright:80,dev:'',auto:false,raw:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('still')||'{}'))}catch(e){}
 
 S.smooth=false;
 if(S.color?.toLowerCase()==='#000000')S.color='#e9b86b';
 if(S.led==='follow')S.led='breathe';
 
-function build(pat,k,rot,size){const g=PAT[pat].g(k),N=2400,c=Math.cos(rot*Math.PI/180),s=Math.sin(rot*Math.PI/180),z=size/100,D=[];
- for(let i=0;i<=N;i++){const[x,y]=g(i/N);D.push([(x*c-y*s)*z,(x*s+y*c)*z])}
+function build(pat,k,rot,size){const g=PAT[pat].g(k),N=2400,c=Math.cos(rot*Math.PI/180),s=Math.sin(rot*Math.PI/180),D=[];
+ let outerRadius=.96;
+ for(let i=0;i<=N;i++){
+  const [x,y]=g(i/N);
+  outerRadius=Math.max(outerRadius,Math.hypot(x,y));
+  D.push([x*c-y*s,x*s+y*c]);
+ }
+ // Scale the whole shape uniformly and leave space for the ball at the rim.
+ const scale=(size/100)*.96/outerRadius;
+ for(const point of D){point[0]*=scale;point[1]*=scale}
  const cum=[0];for(let i=1;i<D.length;i++)cum.push(cum[i-1]+Math.hypot(D[i][0]-D[i-1][0],D[i][1]-D[i-1][1]));
  const L=cum[N],M=Math.max(2,Math.min(900,Math.round(L*RMM/3))),P=[];let j=1;
  for(let i=0;i<=M;i++){const s2=L*i/M;while(j<N&&cum[j]<s2)j++;const f=(s2-cum[j-1])/((cum[j]-cum[j-1])||1);P.push([D[j-1][0]+(D[j][0]-D[j-1][0])*f,D[j-1][1]+(D[j][1]-D[j-1][1])*f])}
@@ -292,14 +305,25 @@ class Tbl{
   c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=W*.012;c.fillStyle=gr;c.beginPath();c.arc(bx,by,W*.019,0,TAU);c.fill();c.shadowBlur=0;
   led(this.ring,t)}}
 
+function breatheLevel(seconds){return .35+.65*(1-Math.cos(TAU*seconds/8))/2}
 function led(el,t){const b=S.bright/100;let bg=S.color,op=b;
- if(S.led==='breathe')op=b*(.35+.65*Math.sin(t*1.6)**2);
+ if(S.led==='breathe')op=b*breatheLevel(t);
  else if(S.led==='rainbow')bg=`conic-gradient(from ${t*45}deg,#ff6b6b,#ffd96b,#6bff9a,#6bc9ff,#c26bff,#ff6b6b)`;
  el.style.background=bg;el.style.opacity=op}
 
 const hero=null;
 const stud=new Tbl($('#studT'),{mult:4}),ledT=new Tbl($('#ledT'),{mult:4});
 const tabs=[stud,ledT];
+const previewButtons=$$('#previewSpeed button');
+function setPreviewRate(rate){
+ S.previewRate=stud.mult=rate;
+ previewButtons.forEach(button=>button.setAttribute('aria-pressed',Number(button.dataset.rate)===rate));
+}
+setPreviewRate(S.previewRate===1?1:4);
+previewButtons.forEach(button=>button.onclick=()=>{
+ setPreviewRate(Number(button.dataset.rate));
+ try{localStorage.setItem('still',JSON.stringify(S))}catch(e){}
+});
 
 /* cards */
 const grid=$('#grid');
@@ -555,6 +579,6 @@ $('#crk').onchange=e=>{M.crk=e.target.checked;if(M.cg)M.cg.gain.setTargetAtTime(
 mUI();
 </script>
 <script src="upgrade.js?v=4"></script>
-<script type="module" src="garden3d.js?v=3"></script>
+<script type="module" src="garden3d.js?v=4"></script>
 </body>
 </html>
