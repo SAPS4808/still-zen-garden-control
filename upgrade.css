@@ -18,3 +18,7 @@ select{font:inherit;background:var(--inp);color:var(--tx);padding:10px;border:1p
 #quickPatterns .btn{text-align:left}
 #quickPatterns [aria-pressed=true]{background:var(--acc);color:#171410}
 #connect .two{grid-template-columns:minmax(0,560px)}
+
+#gardenSend{width:100%;margin-top:16px}
+#connect .two{justify-content:center}
+#connectionFeedback:not(:empty){margin-top:12px;color:var(--mut)}

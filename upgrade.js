@@ -23,13 +23,22 @@ let livePosition=null,liveAt=0,telemetryBusy=false,nextPoll=0,pollFails=0;
 function acceptTelemetry(data){const p=data?.position_mm||data?.position||data?.ball||data;const x=p?.x_mm??p?.x,y=p?.y_mm??p?.y;
  if(typeof x==='number'&&typeof y==='number'&&Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x,y)<=RMM*1.05){livePosition=[x/RMM,y/RMM];liveAt=performance.now();pollFails=0}
 }
-const originalTest=$('#bTest').onclick;$('#bTest').onclick=async()=>{await originalTest();nextPoll=0};
+$('#gardenSend').onclick=()=>$('#bSend').click();
+const originalTest=$('#bTest').onclick;
+$('#bTest').onclick=async()=>{
+ const address=S.dev.trim(),feedback=$('#connectionFeedback');
+ if(!address){feedback.textContent='Enter your garden address to test the connection.';return}
+ feedback.textContent='Checking the connection…';
+ const ok=await originalTest();
+ if(address===S.dev.trim())feedback.textContent=ok?'Garden connected.':'Could not verify the garden connection.';
+ nextPoll=0;
+};
 setInterval(async()=>{if(!S.dev.trim()||document.hidden||telemetryBusy||performance.now()<nextPoll)return;
  const revision=connectionRevision,dev=S.dev;telemetryBusy=true;const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),3500);
  try{const r=await fetch(new URL('/api/status',deviceOrigin(dev)),{signal:abort.signal});if(dev!==S.dev||revision!==connectionRevision)return;if(!r.ok)throw Error('status');acceptTelemetry(await r.json());pollFails=0;}
  catch(e){if(dev===S.dev)pollFails++}finally{clearTimeout(timer);telemetryBusy=false;nextPoll=performance.now()+Math.min(12000,500*2**pollFails)}
 },300);
-$('#dev').addEventListener('input',()=>{liveAt=0;livePosition=null;nextPoll=0;pollFails=0});
+$('#dev').addEventListener('input',()=>{liveAt=0;livePosition=null;nextPoll=0;pollFails=0;$('#connectionFeedback').textContent=''});
 window.gardenBridge={snapshot(){const live=livePosition&&performance.now()-liveAt<2500;return{P:cur.P,mm:cur.mm,speed:S.speed,paused:stud.paused,loop:S.loop,smooth:S.smooth,position:live?livePosition:null,color:S.color,brightness:S.bright,led:S.led,sound:sound.level}}};
 
 /* Microphone audio never leaves this browser. Only brightness commands are sent. */
