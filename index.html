@@ -116,7 +116,7 @@ body.playing .eq b{animation:eq 1.2s ease-in-out infinite alternate}
 .player .tog{padding:10px 0;font-size:13px}
 @media(max-width:520px){.pill span{display:none}}
 </style>
-<link rel="stylesheet" href="upgrade.css">
+<link rel="stylesheet" href="upgrade.css?v=2">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -294,7 +294,7 @@ $$('#ledMode button').forEach(b=>b.onclick=()=>{S.led=b.dataset.v;refresh(true)}
 let cur;
 function refresh(ledOnly,autoSend=true){
  document.documentElement.style.setProperty('--acc',S.color);
- $('.card, #quickPatterns [data-p]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===S.pat));
+ $$('.card, #quickPatterns [data-p]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.p===S.pat));
  $$('#ledMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.led));
  $$('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.color));
  $$('input[type=range][data-k]').forEach(r=>{r.value=S[r.dataset.k];r.style.setProperty('--p',(r.value-r.min)/(r.max-r.min)*100+'%');const u={speed:' mm/s',size:'%',rot:'°',bright:'%'}[r.dataset.k]||'';r.closest('.row').querySelector('output').textContent=r.value+u});
@@ -448,7 +448,7 @@ $('#vol').oninput=e=>{M.vol=+e.target.value;if(M.ctx&&M.on){
 $('#crk').onchange=e=>{M.crk=e.target.checked;if(M.cg)M.cg.gain.setTargetAtTime(M.crk?.35:0,M.ctx.currentTime,.1);mUI()};
 mUI();
 </script>
-<script src="upgrade.js"></script>
-<script type="module" src="garden3d.js"></script>
+<script src="upgrade.js?v=2"></script>
+<script type="module" src="garden3d.js?v=2"></script>
 </body>
 </html>
